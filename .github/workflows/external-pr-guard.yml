@@ -1,0 +1,31 @@
+name: External PR Guard
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  external-pr-guard:
+    name: external-pr-guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Block pull requests from forks or external authors
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$PR_HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::External fork pull requests are blocked ($PR_HEAD_REPO -> $BASE_REPO)."
+            exit 1
+          fi
+          case "$PR_AUTHOR" in
+            gidragir|"github-actions[bot]")
+              echo "Allowed internal PR from $PR_AUTHOR ($PR_HEAD_REPO)."
+              ;;
+            *)
+              echo "::error::Pull requests from external author '$PR_AUTHOR' are blocked."
+              exit 1
+              ;;
+          esac
